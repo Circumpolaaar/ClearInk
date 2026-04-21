@@ -1,0 +1,1 @@
+ALTER TABLE "MemoryItem" ADD COLUMN "name" TEXT NOT NULL DEFAULT '未命名记忆';

@@ -1,0 +1,16 @@
+{
+  "name": "clearink",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run -w apps/api build && npm run -w apps/web build",
+    "dev": "npm run -w apps/api dev",
+    "dev:web": "npm run -w apps/web dev",
+    "test": "npm run -w apps/api test",
+    "check": "npm run -w apps/api check && npm run -w apps/web check"
+  }
+}

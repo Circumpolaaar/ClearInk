@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String      @id @default(cuid())
+  email       String      @unique
+  displayName String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  projects    Project[]
+  jobs        GenerationJob[] @relation("JobCreator")
+}
+
+model Project {
+  id            String               @id @default(cuid())
+  title         String
+  genre         String?
+  language      String               @default("zh-CN")
+  storyBible    String?
+  pinnedFacts   String?
+  createdById   String
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  createdBy     User                 @relation(fields: [createdById], references: [id])
+  chapters      Chapter[]
+  skills        ProjectSkillBinding[]
+  memoryItems   MemoryItem[]
+  jobs          GenerationJob[]
+  promptSnapshots PromptSnapshot[]
+}
+
+model Chapter {
+  id              String           @id @default(cuid())
+  projectId       String
+  chapterNo       Int
+  title           String?
+  latestVersionId String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  project         Project          @relation(fields: [projectId], references: [id])
+  versions        ChapterVersion[]
+
+  @@unique([projectId, chapterNo])
+}
+
+model ChapterVersion {
+  id              String    @id @default(cuid())
+  chapterId       String
+  parentVersionId String?
+  versionNo       Int
+  content         String
+  wordCount       Int
+  changeNote      String?
+  generationMode  String
+  modelName       String?
+  createdAt       DateTime  @default(now())
+  chapter         Chapter   @relation(fields: [chapterId], references: [id])
+
+  @@unique([chapterId, versionNo])
+}
+
+model Skill {
+  id          String               @id @default(cuid())
+  name        String
+  scope       String
+  description String?
+  isActive    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  versions    SkillVersion[]
+  bindings    ProjectSkillBinding[]
+}
+
+model SkillVersion {
+  id            String   @id @default(cuid())
+  skillId       String
+  versionNo     Int
+  triggerRules  String
+  writingRules  String
+  compatibility String?
+  createdAt     DateTime @default(now())
+  skill         Skill    @relation(fields: [skillId], references: [id])
+
+  @@unique([skillId, versionNo])
+}
+
+model ProjectSkillBinding {
+  id             String   @id @default(cuid())
+  projectId      String
+  skillId        String
+  skillVersionId String
+  priority       Int
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  project        Project  @relation(fields: [projectId], references: [id])
+  skill          Skill    @relation(fields: [skillId], references: [id])
+
+  @@unique([projectId, skillId])
+}
+
+model MemoryItem {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String   @default("未命名记忆")
+  layer       String
+  memoryType  String
+  content     String
+  confidence  Float    @default(0.8)
+  isPinned    Boolean  @default(false)
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  project     Project  @relation(fields: [projectId], references: [id])
+}
+
+model GenerationJob {
+  id             String   @id @default(cuid())
+  projectId      String
+  chapterId      String?
+  createdById    String
+  jobType        String
+  status         String
+  instruction    String?
+  constraints    String?
+  idempotencyKey String   @unique
+  outputVersionId String?
+  promptSnapshotId String?
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  project        Project  @relation(fields: [projectId], references: [id])
+  createdBy      User     @relation("JobCreator", fields: [createdById], references: [id])
+  promptSnapshot PromptSnapshot? @relation(fields: [promptSnapshotId], references: [id])
+  llmCalls       LlmCall[]
+}
+
+model PromptSnapshot {
+  id               String   @id @default(cuid())
+  projectId        String
+  templateVersion  String
+  mergedPromptText String
+  materialJson     String?
+  redacted         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  project          Project  @relation(fields: [projectId], references: [id])
+  jobs             GenerationJob[]
+}
+
+model LlmCall {
+  id               String   @id @default(cuid())
+  generationJobId  String
+  provider         String
+  modelName        String
+  promptTokens     Int
+  completionTokens Int
+  totalTokens      Int
+  latencyMs        Int
+  estimatedCost    Float    @default(0)
+  requestTraceId   String
+  createdAt        DateTime @default(now())
+
+  generationJob    GenerationJob @relation(fields: [generationJobId], references: [id])
+}
